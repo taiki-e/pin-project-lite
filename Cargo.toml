@@ -25,8 +25,8 @@ allowed_external_types = [
 doc-scrape-examples = false
 
 [dev-dependencies]
+build-context = "0.1"
 macrotest = { git = "https://github.com/taiki-e/macrotest.git", branch = "dev-old-msrv" } # adjust overwrite behavior + no cargo-expand + lower MSRV
-rustversion = "1"
 static_assertions = "1"
 trybuild = { git = "https://github.com/taiki-e/trybuild.git", branch = "dev-old-msrv" } # adjust overwrite behavior + lower MSRV
 
