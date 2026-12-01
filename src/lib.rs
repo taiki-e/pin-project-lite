@@ -1275,7 +1275,7 @@ macro_rules! __pin_project_make_unpin_impl {
         }
     };
     (
-        [$proj_not_unpin_mark:ident]
+        [Unpin]
         [$vis:vis $ident:ident]
         [$($impl_generics:tt)*] [$($ty_generics:tt)*] [$(where $($where_clause:tt)*)?]
         $($field:tt)*

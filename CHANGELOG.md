@@ -14,6 +14,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - Fix an issue where `project_replace` and `PinnedDrop` are accepted at the same time. ([#100](https://github.com/taiki-e/pin-project-lite/issues/100))
 
+- Reject unsupported trait names in `#[project(!Unpin)]`.
+
 ## [0.2.18] - 2026-11-19
 
 **Note:** This release has been yanked due to a bug fixed in 0.2.19.
