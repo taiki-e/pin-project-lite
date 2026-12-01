@@ -197,6 +197,12 @@ pin-project supports this.
 /// # }
 /// ```
 ///
+/// The `MyProjReplace` type is identical to the `Self` type, except that
+/// all pinned fields have been replaced by equivalent [`PhantomData`] types.
+///
+/// This method is opt-in, because it is only supported for [`Sized`] types, and
+/// because it is incompatible with the [`PinnedDrop`](#pinned-drop).
+///
 /// Also, note that the projection types returned by `project` and `project_ref` have
 /// an additional lifetime at the beginning of generics.
 ///
@@ -378,6 +384,7 @@ pin-project supports this.
 /// assert!(was_dropped);
 /// ```
 ///
+/// [`PhantomData`]: core::marker::PhantomData
 /// [`PhantomPinned`]: core::marker::PhantomPinned
 /// [`Pin::as_mut`]: core::pin::Pin::as_mut
 /// [`Pin`]: core::pin::Pin
@@ -583,6 +590,7 @@ macro_rules! __pin_project_constant {
                 [$ident]
                 [$($impl_generics)*] [$($ty_generics)*] [$(where $($where_clause)*)?]
                 $($(#[$drop_impl_attrs])* impl $($pinned_drop)*)?
+                [$($proj_replace_ident)?]
             }
 
             // Ensure that it's impossible to use pin projections on a #[repr(packed)] struct.
@@ -721,6 +729,7 @@ macro_rules! __pin_project_constant {
                 [$ident]
                 [$($impl_generics)*] [$($ty_generics)*] [$(where $($where_clause)*)?]
                 $($(#[$drop_impl_attrs])* impl $($pinned_drop)*)?
+                [$($proj_replace_ident)?]
             }
 
             // We don't need to check for '#[repr(packed)]',
@@ -1314,6 +1323,7 @@ macro_rules! __pin_project_make_drop_impl {
                 $($tt:tt)*
             }
         }
+        [] // PinnedDrop is incompatible with project_replace.
     ) => {
         $(#[$drop_impl_attrs])*
         impl $(<
@@ -1380,6 +1390,7 @@ macro_rules! __pin_project_make_drop_impl {
     (
         [$ident:ident]
         [$($impl_generics:tt)*] [$($ty_generics:tt)*] [$(where $($where_clause:tt)*)?]
+        [$($_proj_replace_ident:ident)?]
     ) => {
         // Ensure that struct does not implement `Drop`.
         //
