@@ -12,6 +12,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+## [0.2.19] - 2026-12-02
+
 This release fixes bugs on parsing where the pin-project-lite incorrectly accepts syntaxes that pin-project rejects. The first one allows situations that violate [drop guarantee](https://doc.rust-lang.org/stable/std/pin/index.html#drop-guarantee), while the others allow checks to be bypassed.
 
 - Fix an issue where `project_replace` and `PinnedDrop` are accepted at the same time. ([#100](https://github.com/taiki-e/pin-project-lite/issues/100))
@@ -268,7 +270,8 @@ This release fixes bugs on parsing where the pin-project-lite incorrectly accept
 
 Initial release
 
-[Unreleased]: https://github.com/taiki-e/pin-project-lite/compare/v0.2.18...HEAD
+[Unreleased]: https://github.com/taiki-e/pin-project-lite/compare/v0.2.19...HEAD
+[0.2.19]: https://github.com/taiki-e/pin-project-lite/compare/v0.2.18...v0.2.19
 [0.2.18]: https://github.com/taiki-e/pin-project-lite/compare/v0.2.17...v0.2.18
 [0.2.17]: https://github.com/taiki-e/pin-project-lite/compare/v0.2.16...v0.2.17
 [0.2.16]: https://github.com/taiki-e/pin-project-lite/compare/v0.2.15...v0.2.16
