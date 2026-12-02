@@ -14,6 +14,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 - Fix an issue where `project_replace` and `PinnedDrop` are accepted at the same time. ([#100](https://github.com/taiki-e/pin-project-lite/issues/100))
 
+- Fix an issue where a handwritten `Drop` implementation is accepted when `PinnedDrop` implementation is disabled by cfg.
+
 - Reject `PinnedDrop` implementations for different types.
 
 - Reject unsupported trait names in `#[project(!Unpin)]`.

@@ -1298,6 +1298,8 @@ macro_rules! __pin_project_make_unpin_impl {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __pin_project_make_drop_impl {
+    (@has_attrs [] { $($check:tt)* }) => { /* already conflicts with handwritten Drop */ };
+    (@has_attrs [$(#[$attr:meta])+] { $($check:tt)* }) => { $($check)* };
     (
         [$ident:ident]
         [$($impl_generics:tt)*] [$($ty_generics:tt)*] [$(where $($where_clause:tt)*)?]
@@ -1330,6 +1332,11 @@ macro_rules! __pin_project_make_drop_impl {
         $(where
             $($where_clause)*)?
         {
+            $crate::__pin_project_make_drop_impl! { @has_attrs [$(#[$drop_impl_attrs])*] {
+                $crate::__private::verify_drop(
+                    $crate::__private::DetectDrop::<$ident<$($ty_generics)*>>::NEW[0_usize],
+                );
+            } }
         }
 
         $(#[$drop_impl_attrs])*
@@ -1351,6 +1358,17 @@ macro_rules! __pin_project_make_drop_impl {
         {
             $(#[$drop_fn_attrs])*
             fn drop(&mut self) {
+                $crate::__pin_project_make_drop_impl! { @has_attrs [$(#[$drop_impl_attrs])*] {
+                    {
+                        struct __HasPinnedDrop;
+                        // SAFETY: the generated destructor pins its receiver below.
+                        unsafe impl<$($impl_generics)*>
+                            $crate::__private::GeneratedDrop<__HasPinnedDrop>
+                            for $ident<$($ty_generics)*>
+                        $(where $($where_clause)*)?
+                        {}
+                    }
+                } }
                 let _ = || __assert_pinned_drop_target(&mut (self as *mut Self));
 
                 // Implementing `__DropInner::__drop_inner` is safe, but calling it is not safe.
@@ -1725,6 +1743,38 @@ pub mod __private {
         pin::Pin,
         ptr,
     };
+
+    /// # Safety
+    ///
+    /// Except for the unit fallback below, only the generated pinned destructor
+    /// can implement this trait.
+    #[doc(hidden)]
+    pub unsafe trait GeneratedDrop<Marker> {}
+    // SAFETY: () is the fallback for types without a destructor.
+    unsafe impl GeneratedDrop<()> for () {}
+
+    #[doc(hidden)]
+    pub struct DetectDrop<T: ?Sized>(PhantomData<T>);
+    impl<T: ?Sized> DetectDrop<T> {
+        pub const NEW: Self = Self(PhantomData);
+    }
+    // When T implements Drop, indexing picks PhantomData<T>, otherwise indexing via deref
+    // picks PhantomData<()>.
+    #[allow(unknown_lints, drop_bounds)]
+    impl<T: ?Sized + Drop> core::ops::Index<usize> for DetectDrop<T> {
+        type Output = PhantomData<T>;
+        fn index(&self, _: usize) -> &Self::Output {
+            &self.0
+        }
+    }
+    impl<T: ?Sized> core::ops::Deref for DetectDrop<T> {
+        type Target = [PhantomData<()>; 1];
+        fn deref(&self) -> &Self::Target {
+            &[PhantomData]
+        }
+    }
+    #[doc(hidden)]
+    pub fn verify_drop<T: ?Sized + GeneratedDrop<Marker>, Marker>(_: PhantomData<T>) {}
 
     // Workaround for issue on unstable negative_impls feature that allows unsound overlapping Unpin
     // implementations and rustc bug that leaks unstable negative_impls into stable.
