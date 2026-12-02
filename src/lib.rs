@@ -1355,8 +1355,7 @@ macro_rules! __pin_project_make_drop_impl {
         [$($drop_where_clause:tt)*]
         [$(#[$drop_fn_attrs:meta])*] [$($arg:ident)+] { $($tt:tt)* }
     ) => {
-        // The outer &mut makes the pointee type invariant, preventing implicit coercions.
-        fn __assert_pinned_drop_target<$($impl_generics)*>(_: &mut *mut $ident<$($ty_generics)*>)
+        fn __drop_inner<$($impl_generics)*>(_: &mut *mut $ident<$($ty_generics)*>)
         $($where_clause)*
         {
             $crate::__pin_project_make_drop_impl! { @has_attrs [$(#[$drop_impl_attrs])*] {
@@ -1374,44 +1373,49 @@ macro_rules! __pin_project_make_drop_impl {
             fn drop(&mut self) {
                 $crate::__pin_project_make_drop_impl! { @has_attrs [$(#[$drop_impl_attrs])*] {
                     {
-                        struct __HasPinnedDrop;
+                        mod __pin_project_has_pinned_drop {
+                            pub(super) struct Marker;
+                        }
                         // SAFETY: the generated destructor pins its receiver below.
                         unsafe impl $($drop_generics)*
-                            $crate::__private::GeneratedDrop<__HasPinnedDrop>
+                            $crate::__private::GeneratedDrop<__pin_project_has_pinned_drop::Marker>
                             for $self_ty
                         $($drop_where_clause)*
                         {}
                     }
                 } }
-                let _ = || __assert_pinned_drop_target(&mut (self as *mut Self));
+                // The outer &mut makes the pointee type invariant, preventing implicit coercions.
+                let _ = || __drop_inner(&mut (self as *mut Self));
 
-                // Implementing `__DropInner::__drop_inner` is safe, but calling it is not safe.
-                // This is because if calling it is safe destructors can be called multiple times in safe code and
-                // [double dropping is unsound](https://github.com/rust-lang/rust/pull/62360).
-                //
-                // `__drop_inner` is defined as a safe method, but this is fine since
-                // `__drop_inner` is not accessible by the users and we call `__drop_inner` only
-                // once.
-                //
-                // Users can implement [`Drop`] safely using `pin_project!` and can drop a
-                // type that implements `PinnedDrop` using the [`drop`] function safely.
-                fn __drop_inner $($drop_generics)* (
-                    $($arg)+: $crate::__private::Pin<&mut $self_ty>,
-                )
-                $($drop_where_clause)*
                 {
-                    // A dummy `__drop_inner` function to prevent users call outer `__drop_inner`.
-                    fn __drop_inner() {}
-                    $($tt)*
-                }
+                    // Implementing `__DropInner::__drop_inner` is safe, but calling it is not safe.
+                    // This is because if calling it is safe destructors can be called multiple times in safe code and
+                    // [double dropping is unsound](https://github.com/rust-lang/rust/pull/62360).
+                    //
+                    // `__drop_inner` is defined as a safe method, but this is fine since
+                    // `__drop_inner` is not accessible by the users and we call `__drop_inner` only
+                    // once.
+                    //
+                    // Users can implement [`Drop`] safely using `pin_project!` and can drop a
+                    // type that implements `PinnedDrop` using the [`drop`] function safely.
+                    fn __drop_inner $($drop_generics)* (
+                        $($arg)+: $crate::__private::Pin<&mut $self_ty>,
+                    )
+                    $($drop_where_clause)*
+                    {
+                        // A dummy `__drop_inner` function to prevent users call outer `__drop_inner`.
+                        fn __drop_inner() {}
+                        $($tt)*
+                    }
 
-                // Safety - we're in 'drop', so we know that 'self' will
-                // never move again.
-                let pinned_self: $crate::__private::Pin<&mut Self>
-                    = unsafe { $crate::__private::Pin::new_unchecked(self) };
-                // We call `__drop_inner` only once. Since `__DropInner::__drop_inner`
-                // is not accessible by the users, it is never called again.
-                __drop_inner(pinned_self);
+                    // Safety - we're in 'drop', so we know that 'self' will
+                    // never move again.
+                    let pinned_self: $crate::__private::Pin<&mut Self>
+                        = unsafe { $crate::__private::Pin::new_unchecked(self) };
+                    // We call `__drop_inner` only once. Since `__DropInner::__drop_inner`
+                    // is not accessible by the users, it is never called again.
+                    __drop_inner(pinned_self);
+                }
             }
         }
     };
