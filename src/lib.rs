@@ -1327,10 +1327,37 @@ macro_rules! __pin_project_make_drop_impl {
         }
         [] // PinnedDrop is incompatible with project_replace.
     ) => {
+        $crate::__pin_project_make_drop_impl! {
+            @pinned [$ident] [$($impl_generics)*] [$($ty_generics)*] [$(where $($where_clause)*)?]
+            [$(#[$drop_impl_attrs])*]
+            [$(<
+                $( $lifetime $(: $lifetime_bound)? ,)*
+                $( $generics
+                    $(: $generics_bound)?
+                    $(: ?$generics_unsized_bound)?
+                    $(: $generics_lifetime_bound)?
+                ),*
+            >)?] [$self_ty]
+            [$(where
+                $( $where_clause_ty
+                    $(: $where_clause_bound)?
+                    $(: ?$where_clause_unsized_bound)?
+                    $(: $where_clause_lifetime_bound)?
+                ),*
+            )?]
+            [$(#[$drop_fn_attrs])*] [$($arg)+] { $($tt)* }
+        }
+    };
+    (
+        @pinned [$ident:ident]
+        [$($impl_generics:tt)*] [$($ty_generics:tt)*] [$($where_clause:tt)*]
+        [$(#[$drop_impl_attrs:meta])*] [$($drop_generics:tt)*] [$self_ty:ty]
+        [$($drop_where_clause:tt)*]
+        [$(#[$drop_fn_attrs:meta])*] [$($arg:ident)+] { $($tt:tt)* }
+    ) => {
         // The outer &mut makes the pointee type invariant, preventing implicit coercions.
         fn __assert_pinned_drop_target<$($impl_generics)*>(_: &mut *mut $ident<$($ty_generics)*>)
-        $(where
-            $($where_clause)*)?
+        $($where_clause)*
         {
             $crate::__pin_project_make_drop_impl! { @has_attrs [$(#[$drop_impl_attrs])*] {
                 $crate::__private::verify_drop(
@@ -1340,21 +1367,8 @@ macro_rules! __pin_project_make_drop_impl {
         }
 
         $(#[$drop_impl_attrs])*
-        impl $(<
-            $( $lifetime $(: $lifetime_bound)? ,)*
-            $( $generics
-                $(: $generics_bound)?
-                $(: ?$generics_unsized_bound)?
-                $(: $generics_lifetime_bound)?
-            ),*
-        >)? $crate::__private::Drop for $self_ty
-        $(where
-            $( $where_clause_ty
-                $(: $where_clause_bound)?
-                $(: ?$where_clause_unsized_bound)?
-                $(: $where_clause_lifetime_bound)?
-            ),*
-        )?
+        impl $($drop_generics)* $crate::__private::Drop for $self_ty
+        $($drop_where_clause)*
         {
             $(#[$drop_fn_attrs])*
             fn drop(&mut self) {
@@ -1362,10 +1376,10 @@ macro_rules! __pin_project_make_drop_impl {
                     {
                         struct __HasPinnedDrop;
                         // SAFETY: the generated destructor pins its receiver below.
-                        unsafe impl<$($impl_generics)*>
+                        unsafe impl $($drop_generics)*
                             $crate::__private::GeneratedDrop<__HasPinnedDrop>
-                            for $ident<$($ty_generics)*>
-                        $(where $($where_clause)*)?
+                            for $self_ty
+                        $($drop_where_clause)*
                         {}
                     }
                 } }
@@ -1381,23 +1395,10 @@ macro_rules! __pin_project_make_drop_impl {
                 //
                 // Users can implement [`Drop`] safely using `pin_project!` and can drop a
                 // type that implements `PinnedDrop` using the [`drop`] function safely.
-                fn __drop_inner $(<
-                    $( $lifetime $(: $lifetime_bound)? ,)*
-                    $( $generics
-                        $(: $generics_bound)?
-                        $(: ?$generics_unsized_bound)?
-                        $(: $generics_lifetime_bound)?
-                    ),*
-                >)? (
+                fn __drop_inner $($drop_generics)* (
                     $($arg)+: $crate::__private::Pin<&mut $self_ty>,
                 )
-                $(where
-                    $( $where_clause_ty
-                        $(: $where_clause_bound)?
-                        $(: ?$where_clause_unsized_bound)?
-                        $(: $where_clause_lifetime_bound)?
-                    ),*
-                )?
+                $($drop_where_clause)*
                 {
                     // A dummy `__drop_inner` function to prevent users call outer `__drop_inner`.
                     fn __drop_inner() {}
@@ -1416,7 +1417,7 @@ macro_rules! __pin_project_make_drop_impl {
     };
     (
         [$ident:ident]
-        [$($impl_generics:tt)*] [$($ty_generics:tt)*] [$(where $($where_clause:tt)*)?]
+        [$($impl_generics:tt)*] [$($ty_generics:tt)*] [$($where_clause:tt)*]
         [$($_proj_replace_ident:ident)?]
     ) => {
         // Ensure that struct does not implement `Drop`.
@@ -1432,8 +1433,7 @@ macro_rules! __pin_project_make_drop_impl {
         #[allow(clippy::drop_bounds, drop_bounds)]
         impl<T: ?$crate::__private::Sized + $crate::__private::Drop> MustNotImplDrop for T {}
         impl<$($impl_generics)*> MustNotImplDrop for $ident <$($ty_generics)*>
-        $(where
-            $($where_clause)*)?
+        $($where_clause)*
         {
         }
     };
