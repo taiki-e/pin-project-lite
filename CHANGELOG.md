@@ -12,6 +12,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+This release fixes bugs on parsing where the pin-project-lite incorrectly accepts syntaxes that pin-project rejects. The first one allows situations that violate [drop guarantee](https://doc.rust-lang.org/stable/std/pin/index.html#drop-guarantee), while the others allow checks to be bypassed.
+
 - Fix an issue where `project_replace` and `PinnedDrop` are accepted at the same time. ([#100](https://github.com/taiki-e/pin-project-lite/issues/100))
 
 - Fix an issue where a handwritten `Drop` implementation is accepted when `PinnedDrop` implementation is disabled by cfg.
