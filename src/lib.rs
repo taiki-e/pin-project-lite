@@ -1299,8 +1299,8 @@ macro_rules! __pin_project_make_unpin_impl {
 #[macro_export]
 macro_rules! __pin_project_make_drop_impl {
     (
-        [$_ident:ident]
-        [$($_impl_generics:tt)*] [$($_ty_generics:tt)*] [$(where $($_where_clause:tt)*)?]
+        [$ident:ident]
+        [$($impl_generics:tt)*] [$($ty_generics:tt)*] [$(where $($where_clause:tt)*)?]
         $(#[$drop_impl_attrs:meta])*
         impl $(<
             $( $lifetime:lifetime $(: $lifetime_bound:lifetime)? ),* $(,)?
@@ -1325,6 +1325,13 @@ macro_rules! __pin_project_make_drop_impl {
         }
         [] // PinnedDrop is incompatible with project_replace.
     ) => {
+        // The outer &mut makes the pointee type invariant, preventing implicit coercions.
+        fn __assert_pinned_drop_target<$($impl_generics)*>(_: &mut *mut $ident<$($ty_generics)*>)
+        $(where
+            $($where_clause)*)?
+        {
+        }
+
         $(#[$drop_impl_attrs])*
         impl $(<
             $( $lifetime $(: $lifetime_bound)? ,)*
@@ -1344,6 +1351,8 @@ macro_rules! __pin_project_make_drop_impl {
         {
             $(#[$drop_fn_attrs])*
             fn drop(&mut self) {
+                let _ = || __assert_pinned_drop_target(&mut (self as *mut Self));
+
                 // Implementing `__DropInner::__drop_inner` is safe, but calling it is not safe.
                 // This is because if calling it is safe destructors can be called multiple times in safe code and
                 // [double dropping is unsound](https://github.com/rust-lang/rust/pull/62360).

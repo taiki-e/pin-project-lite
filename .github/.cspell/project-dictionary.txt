@@ -1,4 +1,5 @@
 compiletest
 expandtest
 multifields
+pointee
 reborrow

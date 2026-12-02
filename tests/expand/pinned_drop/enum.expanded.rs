@@ -110,8 +110,10 @@ const _: () = {
             __Origin<'__pin, T, U>,
         >: ::pin_project_lite::__private::Unpin,
     {}
+    fn __assert_pinned_drop_target<T, U>(_: &mut *mut Enum<T, U>) {}
     impl<T, U> ::pin_project_lite::__private::Drop for Enum<T, U> {
         fn drop(&mut self) {
+            let _ = || __assert_pinned_drop_target(&mut (self as *mut Self));
             fn __drop_inner<T, U>(
                 this: ::pin_project_lite::__private::Pin<&mut Enum<T, U>>,
             ) {
