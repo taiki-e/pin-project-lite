@@ -216,6 +216,53 @@ pin-project supports this.
 /// visibility of the projected types and the projection methods is downgraded
 /// to `pub(crate)`.
 ///
+/// # Syntax limitations and workarounds
+///
+/// **Multiple bounds.** Instead of writing `T: Debug + Display` in the generics
+/// or in a `where` clause, write a separate `where` predicate for each bound:
+///
+/// ```
+/// use core::fmt::{Debug, Display};
+/// use pin_project_lite::pin_project;
+///
+/// pin_project! {
+///     struct Entry<T>
+///     where
+///         T: Debug,
+///         T: Display,
+///     {
+///         #[pin]
+///         value: T,
+///     }
+/// }
+/// ```
+///
+/// **Field attributes.** Fields accept `#[pin]`, but not arbitrary attributes.
+/// For example, a `///` comment on a field is also an attribute. To describe
+/// that field in the generated documentation, put the description on the
+/// enclosing type; use `//` if it is only a comment for readers of the source.
+///
+/// If a field needs a different type under `#[cfg]`, one option is to select
+/// its type *outside* the macro. Here the field is present in both configurations,
+/// but stores a counter only when debug assertions are enabled:
+///
+/// ```
+/// use pin_project_lite::pin_project;
+///
+/// #[cfg(debug_assertions)]
+/// type Counter = usize;
+/// #[cfg(not(debug_assertions))]
+/// type Counter = ();
+///
+/// pin_project! {
+///     struct Job<T> {
+///         #[pin]
+///         task: T,
+///         counter: Counter,
+///     }
+/// }
+/// ```
+///
 /// # Safety
 ///
 /// `pin_project!` macro guarantees safety in much the same way as [pin-project] crate.
