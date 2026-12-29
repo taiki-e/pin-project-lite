@@ -223,6 +223,7 @@ pin-project supports this.
 ///
 /// ```
 /// use core::fmt::{Debug, Display};
+///
 /// use pin_project_lite::pin_project;
 ///
 /// pin_project! {
